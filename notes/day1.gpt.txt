@@ -1,0 +1,304 @@
+# **EdgeMind Runtime v2.0 — 工程启动包**
+
+
+
+正式启动
+
+Solo Company + AI Native Development
+
+
+
+**项目版本：** v2.0\
+**工程版本：** Bootstrap 0.1\
+**项目形态：** Open Source / Cross-platform / Local-first\
+**开发模式：** 一人公司 + 多 AI Coding Agent 协作\
+**首期目标平台：** macOS、Android、HarmonyOS NEXT\
+**扩展目标：** Linux x86_64、Linux ARM64
+
+这次我建议做一个重要调整：
+
+**先把项目设计成五平台可扩展的架构，但首期只要求三个现有设备真正跑通。**
+
+你目前没有 Linux PC，所以不应该把 Linux 实机作为 Day 1 的阻塞条件。macOS 可以承担 C++ 核心开发、服务开发和 CI 验证；Android 和 HarmonyOS 真机承担移动端集成验证。
+
+另外，三个 AI 工具不应各自维护一套代码或项目记忆。统一通过 Git 仓库、任务文件和测试结果协作。
+
+## **0. 项目基本决策**
+
+| 项目        | 确定方案                    |
+| --------- | ----------------------- |
+| 项目名称      | EdgeMind Runtime        |
+| 核心语言      | C++17 起步                |
+| 构建系统      | CMake                   |
+| 首期推理引擎    | llama.cpp               |
+| 首期模型格式    | GGUF                    |
+| 模型目标      | 2B Q4 起步                |
+| macOS     | Apple Silicon，CPU/Metal |
+| Android   | Kotlin + JNI            |
+| HarmonyOS | ArkTS + NAPI + C++      |
+| Linux     | 通过 CI 和后续设备验证           |
+| API       | OpenAI Compatible       |
+| Agent     | 独立 Harness              |
+| 仓库        | GitHub Monorepo         |
+| 许可证       | Apache-2.0，依赖单独审查       |
+
+### **AI 工具分工**
+
+你提出的组合是：
+
+- Ecocode
+- OpenCode
+- Kimi Code
+
+建议暂时不把工具与某个固定模型绑定，而是按能力分配任务：
+
+| 工具        | 建议职责                |
+| --------- | ------------------- |
+| OpenCode  | 仓库级任务执行、文件修改、命令与测试  |
+| Kimi Code | 架构讨论、复杂代码生成、文档与问题分析 |
+| Ecocode   | 辅助编码、代码优化、重复任务      |
+
+其中 Ecocode 的具体产品名称、版本和 Agent 能力需要进一步核实；不预设它已经具备特定的 Git、终端或多 Agent 能力。
+
+所有工具都遵守相同的项目规则，所有代码最终回到 GitHub 的 PR 流程。
+
+## **一、工程启动包已经生成**
+
+**EdgeMind Runtime Bootstrap v0.1**
+
+31 个文件 · Markdown / C++ / CMake / YAML / Shell
+
+已生成
+
+&#x20;下载工程启动包
+
+包含初始代码骨架、工程规范、CI 和 Day 1～7 Agent 提示词。
+
+### **包内文件结构**
+
+| 文件或目录                   | 内容                      |
+| ----------------------- | ----------------------- |
+| `docs/PRD.md`           | 完整产品需求                  |
+| `docs/ARCHITECTURE.md`  | 总体技术架构                  |
+| `docs/ADR/`             | 4 份架构决策记录               |
+| `docs/API_CONTRACTS.md` | C++ 和 HTTP 接口定义         |
+| `core/`                 | C++ Runtime 初始代码        |
+| `tests/`                | Mock Engine 测试          |
+| `CMakeLists.txt`        | 跨平台构建入口                 |
+| `.github/workflows/`    | macOS/Linux CI          |
+| `.opencode/agents/`     | Review、测试规划 Agent       |
+| `prompts/`              | Day 1～Day 7 完整执行提示词     |
+| `AGENTS.md`             | 所有 AI Coding Agent 共用规则 |
+
+特别说明：这是可供 Agent 接手的工程骨架，不是已经完成推理功能的 v0.1 产品。Runtime 初始代码还需要补充并发保护、生命周期竞态测试和真实引擎实现。
+
+## **二、首周任务分工**
+
+我建议采用三个工作流，而不是三个 AI 同时修改整个仓库。
+
+## **AI 开发工作台**
+
+**主开发 Agent：OpenCode**
+
+主执行者
+
+- 创建仓库和目录。
+- 实现 C++ Core。
+- 执行 CMake。
+- 管理 Git 分支和提交。
+
+**架构与研究 Agent：Kimi Code**
+
+- 审查 PRD 和 ADR。
+- 分析 llama.cpp 集成。
+- 研究 HarmonyOS NAPI。
+- 生成技术分析与风险报告。
+
+**辅助开发 Agent：Ecocode**
+
+- 辅助编码。
+- 补充测试。
+- 文档检查。
+- 重复性工程任务。
+
+具体任务根据实际工具能力分配。
+
+**Founder：你**
+
+- 审批架构。
+- 选择任务。
+- 验收真机结果。
+- 审批 PR 和 Release。
+
+OpenCode 本身支持项目级 Agent、权限控制和多会话，可以将 Reviewer 设置为只读角色。
+
+[image](https://www.google.com/s2/favicons?domain=https://opencode.ai\&sz=32)
+
+OpenCode+1
+
+
+
+## **三、Day 1 至 Day 7 执行顺序**
+
+不要让三个 Agent 同时开始写核心代码。按照依赖关系执行：
+
+| 日期    | 主执行者                     | 工作           | 验收产物                |
+| ----- | ------------------------ | ------------ | ------------------- |
+| Day 1 | OpenCode                 | 仓库初始化        | Repo + Docs         |
+| Day 2 | OpenCode                 | C++ Core     | 可编译 Runtime         |
+| Day 3 | Kimi Code + 人工           | 鸿蒙 NAPI 预研   | 鸿蒙 Native Demo      |
+| Day 4 | OpenCode                 | Android JNI  | Android Native Demo |
+| Day 5 | OpenCode                 | llama.cpp 集成 | Mac 本地推理            |
+| Day 6 | OpenCode                 | API Gateway  | API Demo            |
+| Day 7 | Kimi Code + Review Agent | 架构审查         | Sprint 报告           |
+
+注意：Day 3 和 Day 4 可以并行研究，但不要同时修改同一个公共接口。
+
+## **四、Day 1：直接交给 OpenCode 的第一个任务**
+
+下载 ZIP、解压后，在项目根目录启动 OpenCode。
+
+第一条指令建议直接使用：
+
+# EdgeMind Runtime v2.0 — Day 1 Bootstrap
+
+你现在担任 EdgeMind Runtime 项目的主开发工程师。
+
+请首先完整阅读：
+
+- AGENTS.md
+- docs/PRD.md
+- docs/ARCHITECTURE.md
+- docs/ADR/
+- docs/API_CONTRACTS.md
+
+执行以下任务：
+
+1. 检查整个仓库结构。
+2. 检查 CMake 和现有 C++ 代码。
+3. 检查文档之间是否存在矛盾。
+4. 检查 macOS、Android、HarmonyOS NEXT 三个平台的模块边界。
+5. 补充 .gitignore、第三方依赖清单和必要的工程规范。
+6. 检查 GitHub Actions 配置。
+7. 在本地 macOS 上执行 CMake 构建和测试。
+8. 生成 docs/BOOTSTRAP_REPORT.md。
+
+严格遵守：
+
+- 不得擅自修改已经批准的架构决策。
+- 不得引入第二套推理引擎。
+- 不得将模型文件提交到 Git。
+- 不得自动修改公共接口。
+- 不得声称未执行的测试已经通过。
+- 每个变更都必须提供修改文件清单和测试结果。
+
+本次只执行 Day 1，不提前实施 Day 2～Day 7。
+
+完成后等待人工验收。
+
+## **五、鸿蒙专项技术注意事项**
+
+这个环节建议提前投入研究时间。
+
+华为官方文档明确提供 ArkTS/JS 与 C/C++ 之间的 Node-API 交互机制，Native 模块可以通过 `napi/native_api.h` 接入。
+
+[image](https://www.google.com/s2/favicons?domain=https://developer.huawei.com\&sz=32)
+
+华为开发者+2
+
+
+
+但有一个容易忽略的问题：
+
+HarmonyOS NDK 的 C++17 支持并不等于完整支持所有 C++17 标准库功能。需要使用目标 SDK 的真实工具链进行编译验证。
+
+[image](https://www.google.com/s2/favicons?domain=https://developer.huawei.com\&sz=32)
+
+华为开发者
+
+
+
+因此：
+
+- 不要直接假设 macOS 编译通过就能在鸿蒙运行。
+- 不要一开始就集成完整 llama.cpp。
+- 先完成 NAPI Native Hello World。
+- 再完成 C++ Core 的鸿蒙编译。
+- 最后才集成 GGUF 推理。
+
+macOS 方面，llama.cpp 官方支持 Metal 构建；GitHub Actions 也提供 Apple Silicon 的 macOS Runner。这样即使目前没有 Linux PC，也可以通过 CI 验证 Linux 构建。
+
+[image](https://www.google.com/s2/favicons?domain=https://github.com\&sz=32)
+
+GitHub+1
+
+
+
+## **六、正式开发前的三个技术风险**
+
+| 风险                | 应对                |
+| ----------------- | ----------------- |
+| HarmonyOS NDK 兼容性 | Day 3 先做原生编译验证    |
+| 三个 AI 工具修改冲突      | 统一 Git 分支和 PR     |
+| Runtime 并发与生命周期   | Day 2 增加线程安全和取消测试 |
+
+另外，建议把鸿蒙和 Android 的真机验收记录放在：
+
+```plaintext
+docs/platform-validation/
+    macos.md
+    android.md
+    harmonyos.md
+    linux.md
+```
+
+每个平台记录 SDK 版本、编译器、设备型号、ABI、测试命令和实际结果。
+
+## **七、项目管理建议**
+
+正式开发后，建议 GitHub Issue 使用以下编号：
+
+```plaintext
+EM-001  Repository Bootstrap
+EM-002  Core Runtime
+EM-003  HarmonyOS NAPI
+EM-004  Android JNI
+EM-005  llama.cpp Integration
+EM-006  OpenAI API
+EM-007  Agent Harness
+EM-008  Model Manager
+EM-009  Benchmark
+EM-010  Release Pipeline
+```
+
+每个 Issue 只能有一个主要执行 Agent 和一个验收负责人。
+
+**我建议当前只批准 EM-001。** 完成仓库检查和 Day 1 验收后，再逐项放行。
+
+这样做的好处是，即使 AI 生成了不合适的代码，也不会在第一天就污染整个项目架构。
+
+## **八、项目后续演进**
+
+## **EdgeMind Runtime 的长期产品结构**
+
+**EdgeMind Runtime**
+
+跨平台推理、模型管理、统一 API
+
+**EdgeMind Agent**
+
+Agent Harness、Tools、Memory、Workflow
+
+**EdgeMind Studio**
+
+模型管理、运行监控、配置和开发界面
+
+**应用生态**
+
+个人 AI 助手 · 棋类 AI 教练 · 离线知识助手 · 行业边缘 AI
+
+**最终战略：先开源 Runtime，形成开发者基础设施，再围绕 Agent 和 Studio 发展产品。**
+
+这会让一人公司有机会积累长期可复用的技术资产，而不是每做一个 AI 应用就重新搭一套推理系统。
+
+下一步的实际动作就是：下载工程启动包，在 Mac 上初始化 Git 仓库，运行 Day 1 提示词，并以第一份 `BOOTSTRAP_REPORT.md` 作为正式工程启动验收依据。

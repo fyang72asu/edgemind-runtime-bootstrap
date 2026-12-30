@@ -95,8 +95,10 @@ No silent failover to a remote provider. Provider capability differences are exp
 ## 9. Build strategy
 
 - CMake builds portable core and host tests.
-- macOS CI validates Apple Silicon/macOS build.
-- Ubuntu CI validates Linux host build even without a local Linux machine.
+- macOS CI validates arm64 and x86_64 independently using native runners.
+- Ubuntu CI validates Linux x86_64 host build even without a local Linux machine.
+- First-release macOS artifacts are architecture-specific; do not label a build universal2 unless both slices are present and tested.
+- CPU is the cross-device baseline. Metal/Vulkan are optional backends gated by runtime capability checks and per-architecture test evidence.
 - Android uses Android NDK toolchain and JNI bridge.
 - HarmonyOS uses DevEco Studio / HarmonyOS NDK toolchain and NAPI bridge.
 - Platform SDK builds are separate jobs or documented manual gates until runners/toolchains are reproducibly available.

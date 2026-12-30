@@ -11,10 +11,11 @@ Tasks:
 1. Inspect the existing repository and report whether it is empty or contains user work.
 2. If empty, initialize the directory structure from the approved architecture.
 3. Add/validate README, PRD, architecture, ADRs, AGENTS.md, issue and PR templates.
-4. Add `.gitignore` for build directories, IDE files, model weights, credentials and signing files.
-5. Add a dependency/license inventory template.
-6. Do not add llama.cpp source yet.
-7. Do not create credentials, GitHub repository or remote unless the human explicitly authorizes it.
+4. Make the platform matrix explicitly include macOS arm64 and macOS x86_64 as separate supported host targets; add `docs/PLATFORM_SUPPORT.md` and ADR-0005.
+5. Add `.gitignore` for build directories, IDE files, model weights, credentials and signing files.
+6. Add a dependency/license inventory template.
+7. Do not add llama.cpp source yet.
+8. Do not create credentials, GitHub repository or remote unless the human explicitly authorizes it.
 
 Acceptance:
 - docs are internally consistent;

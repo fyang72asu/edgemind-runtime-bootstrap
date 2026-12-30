@@ -47,7 +47,9 @@ Secondary:
 ## 5. Platform scope
 
 ### P0 — bootstrap
-- macOS Apple Silicon: build and run C++ core; integrate llama.cpp after core contracts stabilize.
+- macOS Apple Silicon (arm64): native build and tests; integrate llama.cpp after core contracts stabilize.
+- macOS Intel (x86_64): native build and tests; CPU inference is the baseline.
+- Treat arm64 and x86_64 as separate release/test targets; do not infer one architecture works because the other builds.
 - Linux x86_64: CI build and tests; no local Linux host assumed.
 - Common C++ core: configuration, model metadata, lifecycle contracts, engine interface.
 - OpenAI-compatible contract specification.
@@ -117,7 +119,8 @@ timeouts, permission checks and auditable results. No arbitrary shell tool is en
 
 - Core is C++17, with a conservative subset validated on HarmonyOS NDK.
 - CMake is the native build system.
-- Core unit tests run on macOS and Linux CI.
+- Core unit tests run on macOS arm64, macOS x86_64 and Linux x86_64 CI.
+- macOS artifacts are architecture-specific for the first milestone; universal2 packaging is deferred until dependency compatibility and signing are validated.
 - Android and HarmonyOS require device-level smoke tests before being marked supported.
 - Cancellation and shutdown must be deterministic.
 - No model file is bundled in source releases.
@@ -128,15 +131,16 @@ timeouts, permission checks and auditable results. No arbitrary shell tool is en
 ## 8. MVP acceptance criteria
 
 A release candidate may be called v0.1 only when:
-1. macOS builds from a clean checkout.
-2. Linux CI builds and runs core tests.
-3. Core lifecycle and mock-engine tests pass.
-4. llama.cpp integration loads a user-supplied compatible GGUF model on macOS.
-5. CLI or local service can complete one request and stream a response.
-6. `/v1/models`, `/v1/chat/completions`, and `/health` pass contract tests.
-7. No remote provider is contacted unless explicitly configured and selected.
-8. README documents exact tested OS, architecture, compiler and model.
-9. Dependency/license inventory is published.
+1. macOS arm64 builds from a clean checkout and passes core tests.
+2. macOS x86_64 builds from a clean checkout and passes core tests.
+3. Linux x86_64 CI builds and runs core tests.
+4. Core lifecycle and mock-engine tests pass on all three host targets.
+5. llama.cpp integration loads a user-supplied compatible GGUF model on each macOS architecture before that architecture is marked inference-ready.
+6. CLI or local service can complete one request and stream a response.
+7. `/v1/models`, `/v1/chat/completions`, and `/health` pass contract tests.
+8. No remote provider is contacted unless explicitly configured and selected.
+9. README documents exact tested OS, architecture, compiler and model.
+10. Dependency/license inventory is published.
 
 Android and HarmonyOS are not declared supported until each has a successful native build and real-device inference test.
 

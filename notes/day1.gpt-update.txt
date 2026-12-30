@@ -1,0 +1,226 @@
+# **EdgeMind Runtime v2.0 — 首批工程执行包**
+
+本次将 **Mac Intel（x86_64）与 Apple Silicon（arm64）同时列为正式支持目标**，不把 Intel Mac 降级为“尽力兼容”。
+
+第一阶段平台矩阵调整为：
+
+| 平台             | 架构                  | 第一阶段目标               |
+| -------------- | ------------------- | -------------------- |
+| macOS          | Apple Silicon arm64 | 原生构建、测试、运行           |
+| macOS          | Intel x86_64        | 原生构建、测试、运行           |
+| Android        | ARM64               | JNI 接入与真机验证          |
+| HarmonyOS NEXT | 原生鸿蒙设备              | ArkTS + NAPI 接入与真机验证 |
+| Linux          | x86_64 / ARM64      | 暂无实体设备，先做 CI 构建验证    |
+
+这会影响 CMake、CI、依赖编译、模型后端选择和发布产物：**macOS 必须分别验证两种架构，不能只在 Apple Silicon 上构建后就宣称支持 Intel。**
+
+工程包已更新
+
+v0.2 · 50 个文件
+
+## **EdgeMind Runtime v2.0 Bootstrap**
+
+**下载工程执行包 ZIP**
+
+本次重点更新：
+
+- macOS Intel x86_64 + Apple Silicon arm64 双架构支持策略
+- 新增 ADR-0005：macOS 双架构决策
+- 新增平台支持矩阵
+- 新增 Ecocode、OpenCode、Kimi Code 协作规范
+- 更新 CI、构建脚本和 Day 1–Day 7 提示词
+
+## **1. 技术架构**
+
+**Applications**
+
+macOS CLI · Android · HarmonyOS · API Clients
+
+**Platform Adapters**
+
+JNI · HarmonyOS NAPI · Native CLI · HTTP
+
+**EdgeMind Core — C++17**
+
+Runtime · Model Manager · Engine Interface · Lifecycle
+
+**Inference Engine**
+
+llama.cpp · GGUF · CPU first
+
+核心原则：平台层负责适配，C++ Core 负责统一运行时，推理引擎可以替换。
+
+## **2. 仓库目录**
+
+```plaintext
+edgemind-runtime/
+├── .github/
+│   ├── workflows/core-ci.yml
+│   ├── ISSUE_TEMPLATE/
+│   └── PULL_REQUEST_TEMPLATE.md
+├── .opencode/
+│   └── agents/
+├── core/
+│   ├── include/edgemind/
+│   └── src/
+├── engines/
+│   └── llama_cpp/          # 后续实现
+├── platforms/
+│   ├── macos/
+│   ├── android/
+│   └── harmonyos/
+├── services/
+│   └── api/
+├── tests/
+│   └── unit/
+├── docs/
+│   ├── ADR/
+│   ├── PRD.md
+│   ├── ARCHITECTURE.md
+│   ├── API_CONTRACTS.md
+│   ├── PLATFORM_SUPPORT.md
+│   └── AI_CODING_WORKFLOW.md
+├── prompts/
+│   ├── day-01.md
+│   ├── day-02.md
+│   └── ... day-07.md
+├── scripts/
+├── CMakeLists.txt
+├── AGENTS.md
+└── README.md
+```
+
+## **3. macOS 双架构 CI**
+
+CI 使用三个独立构建目标：
+
+| Runner           | 目标架构         |
+| ---------------- | ------------ |
+| `macos-26`       | arm64        |
+| `macos-26-intel` | x86_64       |
+| `ubuntu-latest`  | Linux x86_64 |
+
+GitHub 当前提供这两种 macOS 架构的托管 Runner。
+
+[image](https://www.google.com/s2/favicons?domain=https://docs.github.com\&sz=32)
+
+GitHub Docs+1
+
+
+
+**为什么第一版不直接做 Universal Binary？**
+
+先分别生成、测试 arm64 和 x86_64 产物。等所有第三方依赖都具备双架构兼容性，再考虑合并为 Universal2。
+
+构建命令：
+
+```bash
+# 当前 Mac 原生架构
+./scripts/build-host.sh
+
+# 指定 macOS 构建目标
+MACOS_ARCH=arm64 ./scripts/build-host.sh
+MACOS_ARCH=x86_64 ./scripts/build-host.sh
+```
+
+注意：指定目标架构不等于所有依赖都能自动交叉编译，仍需对应 SDK 和依赖支持。
+
+## **4. 核心接口**
+
+第一批已经定义：
+
+| 接口                  | 职责     |
+| ------------------- | ------ |
+| `Status`            | 统一错误状态 |
+| `ModelDescriptor`   | 模型元数据  |
+| `GenerationRequest` | 推理请求   |
+| `GenerationOptions` | 生成参数   |
+| `IInferenceEngine`  | 推理引擎抽象 |
+| `Runtime`           | 生命周期管理 |
+
+关键接口：
+
+```cpp
+class IInferenceEngine {
+public:
+    virtual ~IInferenceEngine() = default;
+
+    virtual Status load_model(
+        const ModelDescriptor& model) = 0;
+
+    virtual Status unload_model() = 0;
+
+    virtual bool is_loaded() const noexcept = 0;
+
+    virtual Status generate(
+        const GenerationRequest& request,
+        const TokenCallback& on_delta) = 0;
+
+    virtual void cancel(
+        const std::string& request_id) noexcept = 0;
+};
+```
+
+这是第一版接口骨架。并发控制、异步生命周期和生产级取消机制仍需要后续实现与测试。
+
+## **5. AI Coding Agent 分工**
+
+| Agent     | 建议定位           | 工作边界             |
+| --------- | -------------- | ---------------- |
+| OpenCode  | 主力开发           | 负责代码修改、构建、测试     |
+| Kimi Code | 架构师 / Reviewer | 技术分析、方案设计、代码审查   |
+| Ecocode   | 辅助开发 / 验证      | 文档检查、独立测试任务、问题排查 |
+
+建议采用 **一个 Agent 主写、其他 Agent 审查** 的模式。尤其不能让多个 Agent 同时修改公共 C++ 接口、CMake 或同一个平台桥接模块。
+
+## **6. Day 1–Day 7 执行计划**
+
+| 日期    | 任务                   | 主要交付                          |
+| ----- | -------------------- | ----------------------------- |
+| Day 1 | Repository Bootstrap | 仓库、PRD、ADR、CI                 |
+| Day 2 | C++ Core             | Runtime、Engine Interface、单元测试 |
+| Day 3 | HarmonyOS            | ArkTS + NAPI 真机调用             |
+| Day 4 | Android              | Kotlin + JNI 真机调用             |
+| Day 5 | llama.cpp            | 双架构 macOS CPU 推理验证            |
+| Day 6 | API Gateway          | OpenAI-compatible API         |
+| Day 7 | Architecture Review  | 风险清单、下一阶段 Backlog             |
+
+鸿蒙使用原生 NDK 与 Node-API，而不是 Android 兼容层；HarmonyOS NDK 的 C++17 标准库支持需要按具体 SDK 版本验证。
+
+[image](https://www.google.com/s2/favicons?domain=https://developer.huawei.com\&sz=32)
+
+developer.huawei.com+1
+
+
+
+## **7. 现在正式启动：Day 1**
+
+建议先在 Mac 上解压：
+
+```bash
+unzip edgemind-runtime-v2.0-bootstrap-v0.2.zip
+
+cd edgemind-runtime-bootstrap
+
+git init -b main
+
+git add .
+
+git commit -m "chore: bootstrap EdgeMind Runtime v2.0"
+```
+
+然后把 `prompts/day-01.md` 交给 OpenCode 执行。
+
+**Day 1 验收标准：**
+
+- PRD、ADR、架构文档没有冲突。
+- macOS arm64 和 x86_64 都被纳入支持矩阵。
+- CI 配置三个构建目标。
+- CMake 能构建并通过基础测试。
+- 生成 `BOOTSTRAP_REPORT.md`，明确列出已验证和未验证事项。
+
+本地构建验证通过
+
+我在当前执行环境中实际运行了 CMake 构建及测试：1/1 测试通过，环境为 Linux x86_64。**这不代表 macOS 双架构 CI、HarmonyOS 或 Android 真机测试已经通过**，这些仍是 Day 1 之后的验收工作。
+
+下一步建议只批准 EM-001（Repository Bootstrap），通过 Day 1 验收后再进入 EM-002（Core Runtime），避免 Agent 一开始就同时铺开所有平台。

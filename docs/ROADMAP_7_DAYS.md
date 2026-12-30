@@ -6,7 +6,7 @@ Exit: clean git status, docs reviewed, no unresolved scope contradictions.
 
 ## Day 2 — Host build baseline
 Deliver: CMake core library, mock engine contract test, macOS build.
-Exit: clean configure/build/ctest on Apple Silicon Mac.
+Exit: clean configure/build/ctest on both macOS arm64 and x86_64 (native local or CI evidence).
 
 ## Day 3 — HarmonyOS NAPI spike
 Deliver: DevEco Native C++ sample that ArkTS imports and invokes.
@@ -18,7 +18,7 @@ Deliver: minimal Android app loads native library and calls one C++ method.
 Exit: real Android device returns native result; UI remains responsive.
 
 ## Day 5 — llama.cpp integration plan and prototype
-Deliver: pinned dependency decision, macOS build, model-load/generate smoke test.
+Deliver: pinned dependency decision, macOS arm64 and x86_64 builds; model-load/generate smoke tests on both architectures before marking both inference-ready.
 Exit: one user-supplied GGUF model generates output; record model license and benchmark.
 
 ## Day 6 — API contract and host service skeleton

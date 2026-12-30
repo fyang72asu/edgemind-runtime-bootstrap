@@ -2,15 +2,17 @@
 
 ## Project identity
 EdgeMind Runtime is a local-first, cross-platform AI runtime. Current bootstrap targets:
-macOS Apple Silicon, Android ARM64, HarmonyOS NEXT, and Linux through CI.
+macOS Apple Silicon (arm64), macOS Intel (x86_64), Android ARM64, HarmonyOS NEXT, and Linux through CI.
 
 ## Source of truth
 Read these files before coding:
 1. `docs/PRD.md`
-2. `docs/ARCHITECTURE.md`
-3. `docs/ADR/0001-core-platform-boundary.md`
-4. `docs/ADR/0002-engine-abstraction.md`
-5. `docs/API_CONTRACTS.md`
+2. `docs/PLATFORM_SUPPORT.md`
+3. `docs/ADR/0005-macos-dual-architecture.md`
+4. `docs/ARCHITECTURE.md`
+5. `docs/ADR/0001-core-platform-boundary.md`
+6. `docs/ADR/0002-engine-abstraction.md`
+7. `docs/API_CONTRACTS.md`
 
 If instructions conflict, stop and report the conflict. Do not silently reinterpret decisions.
 

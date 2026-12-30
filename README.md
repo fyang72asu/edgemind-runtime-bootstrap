@@ -10,7 +10,8 @@ then platform bridges.
 
 | Target | First validation | Later work |
 |---|---|---|
-| macOS Apple Silicon | CMake + C++ core + llama.cpp CPU/Metal | native desktop UI |
+| macOS Apple Silicon (arm64) | Native CMake + C++ core; llama.cpp CPU baseline | Metal after backend validation |
+| macOS Intel (x86_64) | Native CMake + C++ core; llama.cpp CPU baseline | Intel-specific acceleration only after validation |
 | Android ARM64 | JNI bridge + on-device CPU inference | Vulkan and app UX |
 | HarmonyOS NEXT | NAPI bridge + C++ native library | device-specific optimization |
 | Linux x86_64 | GitHub Actions build | local/server deployment |
@@ -26,13 +27,22 @@ then platform bridges.
 
 ## Build the core
 
-Requirements: CMake 3.20+, C++17-capable compiler.
+Requirements: CMake 3.20+, C++17-capable compiler, Xcode Command Line Tools on macOS.
+
+Native build for the current Mac architecture:
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DEDGEMIND_BUILD_TESTS=ON
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+./scripts/build-host.sh
 ```
+
+Optional explicit macOS target (cross-compilation requires a compatible SDK and all dependencies for that target):
+
+```bash
+MACOS_ARCH=arm64 ./scripts/build-host.sh
+MACOS_ARCH=x86_64 ./scripts/build-host.sh
+```
+
+The first milestone publishes separate arm64 and x86_64 builds. A universal2 binary is intentionally deferred.
 
 ## Repository policy
 
@@ -45,6 +55,7 @@ ctest --test-dir build --output-on-failure
 
 See:
 - `docs/PRD.md`
+- `docs/PLATFORM_SUPPORT.md`
 - `docs/ARCHITECTURE.md`
 - `docs/ADR/`
 - `docs/API_CONTRACTS.md`
