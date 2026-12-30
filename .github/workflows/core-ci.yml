@@ -1,0 +1,42 @@
+name: core-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS arm64
+            runner: macos-26
+            expected_arch: arm64
+          - name: macOS Intel x86_64
+            runner: macos-26-intel
+            expected_arch: x86_64
+          - name: Linux x86_64
+            runner: ubuntu-latest
+            expected_arch: x86_64
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify runner architecture
+        shell: bash
+        run: |
+          actual_arch="$(uname -m)"
+          echo "Runner architecture: ${actual_arch}"
+          test "${actual_arch}" = "${{ matrix.expected_arch }}"
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DEDGEMIND_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
