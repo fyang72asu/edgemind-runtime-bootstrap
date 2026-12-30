@@ -1,0 +1,108 @@
+# Architecture — EdgeMind Runtime
+
+## 1. Layering
+
+```text
+Applications
+  macOS CLI / future desktop UI
+  Android Kotlin UI
+  HarmonyOS ArkTS UI
+  External API clients
+        |
+Platform adapters / service API
+  JNI | Harmony NAPI | native CLI | HTTP server
+        |
+EdgeMind Core (C++17)
+  Runtime lifecycle
+  Model registry / manager
+  Engine factory
+  Request / response types
+  Capability reporting
+  Resource and error model
+        |
+Inference engine adapter
+  llama.cpp (first implementation)
+        |
+Hardware backends
+  CPU first; Metal / Vulkan only after validation
+```
+
+## 2. Dependency direction
+
+- `core` must not include Android, HarmonyOS, Swift, Objective-C UI, HTTP framework or llama.cpp headers.
+- `engines/llama_cpp` depends on `core` interfaces and llama.cpp.
+- `platforms/android` and `platforms/harmonyos` depend on `core` public API.
+- `services` depends on `core`, never the reverse.
+- Agent harness depends on provider/service interfaces, not on engine-specific code.
+
+## 3. Runtime object model
+
+`Runtime` owns:
+- an `IInferenceEngine`;
+- a model registry/manager;
+- runtime state;
+- cancellation tokens for active requests.
+
+Initial policy: at most one loaded model and one active generation per runtime instance.
+Concurrency policy may be revised only with benchmark evidence and an ADR.
+
+## 4. Error model
+
+Errors are typed:
+- InvalidArgument
+- NotFound
+- Unsupported
+- Busy
+- ModelLoadFailed
+- InferenceFailed
+- Cancelled
+- Internal
+
+Platform bridges translate typed errors into platform-appropriate exceptions/results.
+
+## 5. Async and threading
+
+- Never run inference on Android UI thread or HarmonyOS UI thread.
+- Native callbacks must be marshalled to the platform event loop.
+- Each request has an ID and cancellation handle.
+- Runtime destruction waits for or cancels active work before releasing engine state.
+- Do not call ArkTS/JS callbacks from arbitrary worker threads without the documented NAPI thread-safe mechanism.
+
+## 6. Model storage
+
+- Model weights are user-provided or downloaded through a future explicit model manager.
+- Store model files in app-appropriate private or user-selected storage.
+- Validate path, file readability, format and optional checksum.
+- Never trust a filename extension as proof of model format.
+- Do not place model weights in Git.
+
+## 7. API service
+
+The local HTTP service is a separate process/target from mobile embedded runtime.
+Default bind: 127.0.0.1.
+Remote bind requires explicit configuration and authentication.
+SSE disconnect should cancel generation when configured by the service policy.
+
+## 8. Provider routing
+
+Provider selection is explicit:
+- local embedded provider;
+- local HTTP provider;
+- user-configured OpenAI-compatible remote provider.
+
+No silent failover to a remote provider. Provider capability differences are exposed to callers.
+
+## 9. Build strategy
+
+- CMake builds portable core and host tests.
+- macOS CI validates Apple Silicon/macOS build.
+- Ubuntu CI validates Linux host build even without a local Linux machine.
+- Android uses Android NDK toolchain and JNI bridge.
+- HarmonyOS uses DevEco Studio / HarmonyOS NDK toolchain and NAPI bridge.
+- Platform SDK builds are separate jobs or documented manual gates until runners/toolchains are reproducibly available.
+
+## 10. Third-party code
+
+Prefer pinned upstream releases or immutable commit hashes.
+Record license, version, source URL and local patches in `THIRD_PARTY_NOTICES.md`.
+Do not copy source code into the repository without license review.

@@ -1,0 +1,42 @@
+# Build
+build/
+cmake-build-*/
+out/
+dist/
+.cache/
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.xcodeproj/xcuserdata/
+*.xcuserstate/
+
+# Android / HarmonyOS build artifacts
+.gradle/
+**/build/
+.hvigor/
+oh_modules/
+entry/build/
+
+# Models and datasets
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.bin
+
+# Secrets / signing
+.env
+.env.*
+!.env.example
+*.keystore
+*.p12
+*.mobileprovision
+*.p8
+*.pem
+*.key
+
+# Logs
+*.log
