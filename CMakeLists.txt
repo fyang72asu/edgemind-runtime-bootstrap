@@ -23,7 +23,12 @@ endif()
 
 if(EDGEMIND_BUILD_TESTS)
     enable_testing()
+    find_package(Threads REQUIRED)
     add_executable(runtime_contract_test tests/unit/runtime_contract_test.cpp)
     target_link_libraries(runtime_contract_test PRIVATE edgemind_core)
     add_test(NAME runtime_contract_test COMMAND runtime_contract_test)
+
+    add_executable(runtime_lifecycle_test tests/unit/runtime_lifecycle_test.cpp)
+    target_link_libraries(runtime_lifecycle_test PRIVATE edgemind_core Threads::Threads)
+    add_test(NAME runtime_lifecycle_test COMMAND runtime_lifecycle_test)
 endif()

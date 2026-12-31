@@ -46,6 +46,8 @@ Hardware backends
 Initial policy: at most one loaded model and one active generation per runtime instance.
 Concurrency policy may be revised only with benchmark evidence and an ADR.
 
+Lifecycle and thread-safety rules are defined in ADR-0006: state transitions and loaded-model validation are synchronized under one lock; engine calls and token callbacks run outside that lock; concurrent generation receives `Busy`; unload during generation is rejected; shutdown cancels and waits for active work, unloads at most once, and is safe to repeat. Engine ownership remains with `Runtime` and is released only after active work completes.
+
 ## 4. Error model
 
 Errors are typed:
@@ -65,7 +67,8 @@ Platform bridges translate typed errors into platform-appropriate exceptions/res
 - Never run inference on Android UI thread or HarmonyOS UI thread.
 - Native callbacks must be marshalled to the platform event loop.
 - Each request has an ID and cancellation handle.
-- Runtime destruction waits for or cancels active work before releasing engine state.
+- Runtime destruction cancels and waits for active work before releasing engine state.
+- Callbacks execute while Runtime state is `Busy`; a `shutdown()` issued from a token callback is deferred until `generate` returns, avoiding self-deadlock.
 - Do not call ArkTS/JS callbacks from arbitrary worker threads without the documented NAPI thread-safe mechanism.
 
 ## 6. Model storage

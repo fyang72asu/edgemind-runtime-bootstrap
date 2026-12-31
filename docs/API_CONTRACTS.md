@@ -105,10 +105,28 @@ Streaming response uses `text/event-stream`, `data: { ... }` chunks and final `d
 Unsupported request fields must be ignored only when safe and documented; otherwise return a structured 400 error.
 Do not claim full OpenAI API compatibility. Publish a compatibility matrix.
 
-## 4. Threading contract
-`generate` is synchronous at the engine boundary for the initial host implementation; platform adapters must dispatch it to a worker thread.
-A future async engine API requires a separate ADR. Callback must not be retained after `generate` returns.
-Cancellation is best-effort and must be documented per backend.
+## 4. Runtime lifecycle and threading contract
+See ADR-0006 for the full state machine and synchronization rules.
+
+### Runtime lifecycle (`Runtime`)
+- States: `Created`, `Ready`, `ModelLoaded`, `Busy`, `Stopping`, `Stopped`, `Error`.
+- `load_model`: allowed from `Created`, `Ready`, `Error`; returns `Busy` when a model is already loaded, while generating, or while stopping/stopped. Success → `ModelLoaded` (loaded model ID recorded); failure → `Error`.
+- `unload_model`: requires a loaded model (`ModelLoaded`), otherwise `NotFound`; returns `Busy` during generation, another model operation, or shutdown. Success → `Ready`; failure → `Error`.
+- `generate`: requires `ModelLoaded`; no loaded model or mismatched `request.model_id` → `NotFound`; missing `request_id`/`model_id`/`messages` → `InvalidArgument`; concurrent generation or stopping → `Busy`. While generating the state is `Busy`. Success, `Cancelled`, and engine errors (including exceptions) return to `ModelLoaded`.
+- `cancel(request_id)`: no-op unless it matches the active request; forwarded to the engine outside the Runtime lock; best-effort. `Cancelled` is reported only if the engine's `generate` returns `Cancelled`.
+- `shutdown`: enters `Stopping`, requests cancellation of the active request, waits for active generation/model operations to finish, unloads the model at most once, then enters `Stopped`. Repeated and concurrent calls are safe. Destruction performs `shutdown` before releasing the engine.
+- `state()` returns the current state under the Runtime lock.
+
+### Concurrency and callbacks
+- One `generate` at a time per Runtime; concurrent calls receive `Busy` immediately (no queueing).
+- Model unloading is rejected while generation is active; shutdown cancels and waits instead.
+- Runtime never holds its internal lock while invoking engine methods or token callbacks.
+- `generate` is synchronous at the engine boundary for the initial host implementation; platform adapters must dispatch it to a worker thread. A future async engine API requires a separate ADR.
+- Callback runs on the generating thread while Runtime is `Busy`. The callback must not be retained or invoked after `generate` returns.
+- Callbacks may call `state()`, `cancel()`, `unload_model()` (`Busy`), and `shutdown()`. A `shutdown()` call from the Runtime's own callback requests cancellation and returns without blocking; the generation completion path finalizes shutdown and transitions to `Stopped`.
+- Engine implementations must tolerate `cancel()` from another thread while `generate()` runs, and must not call the token callback after `generate()` returns.
+- Callers must not invoke Runtime members concurrently with Runtime destruction; destruction blocks until active generation/model operations complete.
+- Cancellation is best-effort and must be documented per backend.
 
 ## 5. Tool calling
 Tool calling is not part of the first HTTP implementation.
