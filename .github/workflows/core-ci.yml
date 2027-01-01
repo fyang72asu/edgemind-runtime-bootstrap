@@ -40,3 +40,71 @@ jobs:
         run: cmake --build build --parallel
       - name: Test
         run: ctest --test-dir build --output-on-failure
+
+  asan-ubsan:
+    name: ASan+UBSan Linux x86_64
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify runner architecture
+        shell: bash
+        run: |
+          actual_arch="$(uname -m)"
+          echo "Runner architecture: ${actual_arch}"
+          test "${actual_arch}" = "x86_64"
+      - name: Configure
+        run: |
+          cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DEDGEMIND_BUILD_TESTS=ON \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+      - name: Build
+        run: cmake --build build-asan --parallel
+      - name: Test
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: ctest --test-dir build-asan --output-on-failure
+
+  tsan:
+    name: TSan Linux x86_64
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify runner architecture
+        shell: bash
+        run: |
+          actual_arch="$(uname -m)"
+          echo "Runner architecture: ${actual_arch}"
+          test "${actual_arch}" = "x86_64"
+      - name: Configure
+        run: |
+          cmake -S . -B build-tsan -DCMAKE_BUILD_TYPE=Debug -DEDGEMIND_BUILD_TESTS=ON \
+            -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer -g" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=thread"
+      - name: Build
+        run: cmake --build build-tsan --parallel
+      - name: Test
+        env:
+          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+        run: ctest --test-dir build-tsan --output-on-failure
+
+  llama-cpp-adapter:
+    name: llama.cpp adapter Linux x86_64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify runner architecture
+        shell: bash
+        run: |
+          actual_arch="$(uname -m)"
+          echo "Runner architecture: ${actual_arch}"
+          test "${actual_arch}" = "x86_64"
+      - name: Configure
+        run: cmake -S . -B build-llama -DCMAKE_BUILD_TYPE=Release -DEDGEMIND_BUILD_TESTS=ON -DEDGEMIND_WITH_LLAMA_CPP=ON
+      - name: Build
+        run: cmake --build build-llama --parallel
+      - name: Test
+        run: ctest --test-dir build-llama --output-on-failure

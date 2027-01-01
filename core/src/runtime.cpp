@@ -69,6 +69,9 @@ Status Runtime::load_model(const ModelDescriptor& model) {
     if (result.ok()) {
         engine_model_loaded_ = true;
         loaded_model_id_ = model.id;
+    } else {
+        engine_model_loaded_ = false;
+        loaded_model_id_.clear();
     }
     if (shutdown_requested_)
         state_ = RuntimeState::Stopping;
@@ -88,7 +91,8 @@ Status Runtime::unload_model() {
         return {ErrorCode::Busy, "Generation is active"};
     if (lifecycle_op_active_)
         return {ErrorCode::Busy, "Another model operation is active"};
-    if (!engine_model_loaded_ || state_ != RuntimeState::ModelLoaded)
+    if (!engine_model_loaded_ ||
+        (state_ != RuntimeState::ModelLoaded && state_ != RuntimeState::Error))
         return {ErrorCode::NotFound, "No model is loaded"};
 
     lifecycle_op_active_ = true;
@@ -104,8 +108,10 @@ Status Runtime::unload_model() {
 
     lock.lock();
     lifecycle_op_active_ = false;
-    engine_model_loaded_ = false;
-    loaded_model_id_.clear();
+    if (result.ok()) {
+        engine_model_loaded_ = false;
+        loaded_model_id_.clear();
+    }
     if (shutdown_requested_)
         state_ = RuntimeState::Stopping;
     else

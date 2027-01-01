@@ -6,8 +6,8 @@ This inventory covers build, runtime, and test dependencies. Model weights are t
 ## Summary
 
 | Dependency | Role | Version / pin | License | Platforms | Redistribution | Owner | Notes |
-|---|---|---|---|---|---|---|---|
-| _none yet_ | | | | | | | |
+|---|---|---|---|---|---|---|---|---|
+| llama.cpp | optional runtime inference engine (CPU-only) | `v1.3.0` / `f1abd29bce8675f9c57a8d970e8a520b37f87b2a` | MIT | macOS arm64/x86_64, Linux x86_64 target (local validation x86_64) | Fetched at configure time via CMake FetchContent; not vendored | MindEdge bootstrap | Adapter isolated under `engines/llama_cpp`; disabled by default |
 
 ## Entry template
 
@@ -35,5 +35,5 @@ Dependency:
 
 ## Open items
 
-- llama.cpp: pin version, source URL and license before integration (Day 5).
+- llama.cpp: pinned to v1.3.0 (commit `f1abd29...`); verify per-architecture adapter builds in CI before claiming arm64/Linux support.
 - Record platform coverage evidence for every dependency claim.
