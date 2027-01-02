@@ -71,6 +71,24 @@ EDGEMIND_TEST_MODEL_PATH=/path/to/stories260K.gguf ctest --test-dir build-llama 
 
 See `docs/ADR/0008-llama-cpp-engine-adapter.md` for ownership, cancellation and limitations.
 
+### macOS local inference example (Day 4)
+
+The example drives the public `Runtime` API with `LlamaCppEngine` end-to-end: load, stream tokens, cancel from another thread, generate again, unload, reload, generate, and shut down.
+
+```bash
+cmake -S . -B build-llama -DCMAKE_BUILD_TYPE=Release -DEDGEMIND_BUILD_TESTS=ON \
+  -DEDGEMIND_WITH_LLAMA_CPP=ON
+cmake --build build-llama --parallel
+
+# Pass the model path explicitly (or set EDGEMIND_TEST_MODEL_PATH instead):
+./build-llama/edgemind_macos_local_runtime --model /path/to/stories260K.gguf
+EDGEMIND_TEST_MODEL_PATH=/path/to/stories260K.gguf ./build-llama/edgemind_macos_local_runtime
+```
+
+- Models are never downloaded or committed by the example; a missing/unreadable path fails clearly.
+- CPU-only and limited to the documented 2048-token context cap; no silent prompt truncation.
+- Day 4 real-model integration test: `EDGEMIND_TEST_MODEL_PATH=/path/to/stories260K.gguf ctest --test-dir build-llama --output-on-failure` (`day4_macos_local_runtime_integration_test` skips with exit 77 when unset).
+
 ## Repository policy
 
 1. `core/` must not depend on platform UI or platform SDKs.
