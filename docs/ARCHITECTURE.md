@@ -20,8 +20,8 @@ EdgeMind Core (C++17)
   Capability reporting
   Resource and error model
         |
-Inference engine adapter
-  llama.cpp (first implementation)
+Inference engine adapter (engines/llama_cpp, optional)
+  llama.cpp (first implementation; CPU-only)
         |
 Hardware backends
   CPU first; Metal / Vulkan only after validation
@@ -46,6 +46,12 @@ Hardware backends
 Initial policy: at most one loaded model and one active generation per runtime instance.
 Concurrency policy may be revised only with benchmark evidence and an ADR.
 
+Lifecycle and thread-safety rules are defined in ADR-0006: state transitions and loaded-model validation are synchronized under one lock; engine calls and token callbacks run outside that lock; concurrent generation receives `Busy`; unload during generation is rejected; shutdown cancels and waits for active work, makes at most one final unload attempt, and is safe to repeat. Engine ownership remains with `Runtime` and is released only after active work completes.
+
+Engine resource failure contracts are defined in ADR-0007: failed/throwing load is transactional and leaves the engine unloaded; failed/throwing unload preserves the loaded model and is retry-safe; Runtime retains loaded-model tracking on unload failure and allows unload retry from `Error`; engine destructor releases remaining resources.
+
+llama.cpp integration is isolated in `engines/llama_cpp` (ADR-0008, optional `EDGEMIND_WITH_LLAMA_CPP`): only the adapter `.cpp` includes llama headers; `LlamaCppEngine` is PIMPL-based and implements `IInferenceEngine`. Engine owns persistent `llama_model`/`llama_context` with context freed before model; sampler chain and batch are per-generation RAII; CPU-only build; cancellation uses an atomic flag/active request ID and context abort callback; token callbacks run synchronously without engine locks held. Core does not depend on llama.cpp headers or libraries.
+
 ## 4. Error model
 
 Errors are typed:
@@ -65,7 +71,8 @@ Platform bridges translate typed errors into platform-appropriate exceptions/res
 - Never run inference on Android UI thread or HarmonyOS UI thread.
 - Native callbacks must be marshalled to the platform event loop.
 - Each request has an ID and cancellation handle.
-- Runtime destruction waits for or cancels active work before releasing engine state.
+- Runtime destruction cancels and waits for active work before releasing engine state.
+- Callbacks execute while Runtime state is `Busy`; a `shutdown()` issued from a token callback is deferred until `generate` returns, avoiding self-deadlock.
 - Do not call ArkTS/JS callbacks from arbitrary worker threads without the documented NAPI thread-safe mechanism.
 
 ## 6. Model storage

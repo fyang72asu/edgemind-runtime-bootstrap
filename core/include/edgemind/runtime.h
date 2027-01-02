@@ -1,6 +1,9 @@
 #pragma once
 #include "edgemind/engine.h"
+#include <condition_variable>
 #include <memory>
+#include <mutex>
+#include <string>
 
 namespace edgemind {
 
@@ -23,7 +26,16 @@ public:
 
 private:
     std::unique_ptr<IInferenceEngine> engine_;
+    mutable std::mutex mutex_;
+    std::condition_variable cv_;
     RuntimeState state_{RuntimeState::Created};
+    std::string loaded_model_id_;
+    bool engine_model_loaded_{false};
+    bool generation_active_{false};
+    std::string active_request_id_;
+    bool lifecycle_op_active_{false};
+    bool shutdown_requested_{false};
+    bool teardown_claimed_{false};
 };
 
 } // namespace edgemind

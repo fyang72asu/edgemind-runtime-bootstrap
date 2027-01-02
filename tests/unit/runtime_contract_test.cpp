@@ -1,5 +1,5 @@
 #include "edgemind/runtime.h"
-#include <cassert>
+#include "test_check.h"
 #include <memory>
 
 class MockEngine final : public edgemind::IInferenceEngine {
@@ -20,7 +20,7 @@ public:
     bool loaded{false};
 };
 
-int main() {
+void test_runtime_contract() {
     auto engine = std::make_unique<MockEngine>();
     edgemind::Runtime runtime(std::move(engine));
 
@@ -30,20 +30,24 @@ int main() {
     request.messages.push_back({"user", "hello"});
 
     auto before_load = runtime.generate(request, [](const std::string&) {});
-    assert(before_load.code == edgemind::ErrorCode::NotFound);
+    CHECK(before_load.code == edgemind::ErrorCode::NotFound);
 
     edgemind::ModelDescriptor model;
     model.id = "model-1";
     model.local_path = "/tmp/mock.gguf";
-    assert(runtime.load_model(model).ok());
+    CHECK(runtime.load_model(model).ok());
 
     std::string output;
     auto generated = runtime.generate(request, [&](const std::string& delta) { output += delta; });
-    assert(generated.ok());
-    assert(output == "mock");
+    CHECK(generated.ok());
+    CHECK(output == "mock");
 
-    assert(runtime.unload_model().ok());
+    CHECK(runtime.unload_model().ok());
     runtime.shutdown();
-    assert(runtime.state() == edgemind::RuntimeState::Stopped);
-    return 0;
+    CHECK(runtime.state() == edgemind::RuntimeState::Stopped);
+}
+
+int main() {
+    test_runtime_contract();
+    return edgemind_test::finish("runtime_contract_test");
 }
